@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#111417">
+<title>Coordinated tracking | Hardware experiment</title>
+<style>
+* {box-sizing:border-box}
+:root {color-scheme:dark}
+body {margin:0; min-height:100vh; min-height:100dvh; background:#111417; color:#f5f6f6; display:grid; place-items:center; font:1rem/1.45 system-ui,sans-serif}
+main {width:min(100%,max(20rem,calc((100vh - 5.7rem)*4/3)),1120px); width:min(100%,max(20rem,calc((100dvh - 5.7rem)*4/3)),1120px); min-width:0}
+video {display:block; width:100%; height:auto; aspect-ratio:4/3; max-height:100vh; max-height:100dvh; object-fit:contain; background:#080a0c}
+nav {display:flex; align-items:center; justify-content:space-between; padding:.875rem .375rem; gap:1rem}
+h1 {font-size:1rem; font-weight:500; margin:0; letter-spacing:.008em}
+.times {display:flex; gap:.8rem; justify-content:space-between}
+button {color:#ebeff0; background:none; font:inherit; font-size:.9375rem; font-variant-numeric:tabular-nums; border:0; display:flex; gap:.42rem; align-items:center; min-height:44px; cursor:pointer; padding:.2rem .3rem; white-space:nowrap}
+button:hover,button:focus-visible {text-decoration:underline; text-underline-offset:4px}
+button span {background:#51658e; border-radius:50%; height:1.45rem; width:1.45rem; display:grid; place-items:center; font:bold 1.15rem/1 Georgia,serif; color:white}
+button:nth-child(2) span {background:#844b89}
+button:nth-child(3) span {background:#277962}
+a {color:#caddfa}
+#fallback {text-align:center; padding:2em}
+@media(max-width:680px), (max-height:540px) {
+ nav {justify-content:center; padding:.45rem .75rem}
+ .times {width:min(22rem,100%); gap:.25rem}
+ h1 {display:none}
+}
+@media(orientation:landscape) and (max-height:480px) {
+ main {width:100%}
+ nav {display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<video src="./experiment.mp4" width="840" height="630" autoplay muted playsinline controls preload="auto" aria-label="Two Kinova Gen3 Lite manipulators performing coordinated tracking, silent video">
+<a href="./experiment.mp4">Open the silent experiment video (MP4)</a>
+</video>
+<nav aria-label="Jump to the video frames in Figure 9">
+<h1>Coordinated tracking</h1>
+<div class="times">
+<button type="button" data-time="0" aria-label="Pause at frame a, 0 seconds"><span>a</span>0.0 s</button>
+<button type="button" data-time="19.5" aria-label="Pause at frame b, 19.5 seconds"><span>b</span>19.5 s</button>
+<button type="button" data-time="24.9" aria-label="Pause at frame c, 24.9 seconds"><span>c</span>24.9 s</button>
+</div>
+</nav>
+<p hidden id="fallback"><a href="./experiment.mp4">Open the silent experiment video (MP4)</a></p>
+</main>
+<script>
+const clip=document.querySelector('video');
+let localCopy, requestedTime;
+function goToFrame(time) {
+  clip.autoplay=false;
+  clip.pause();
+  requestedTime=time;
+  if (clip.readyState < 1) return;
+  if (time===0 || (clip.seekable.length && clip.seekable.end(clip.seekable.length-1)>=time) || clip.src.startsWith('blob:')) {
+    clip.currentTime=time;
+    return;
+  }
+  // Some static hosts return the complete file even for byte-range requests.
+  if (!localCopy) {
+    localCopy=fetch('./experiment.mp4').then(response=>{
+      if (!response.ok) throw new Error('Video unavailable');
+      return response.blob();
+    }).then(file=>{
+      clip.src=URL.createObjectURL(file);
+      clip.load();
+    }).catch(showFile);
+  }
+}
+clip.addEventListener('loadedmetadata',()=>{
+  if (requestedTime!==undefined) goToFrame(requestedTime);
+});
+document.querySelectorAll('[data-time]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    goToFrame(Number(button.dataset.time));
+  });
+});
+function showFile(){
+  clip.style.display='none';
+  document.querySelector('nav').style.display='none';
+  document.getElementById('fallback').hidden=false;
+}
+clip.addEventListener('error',showFile);
+if(clip.error) showFile();
+</script>
+</body>
+</html>
